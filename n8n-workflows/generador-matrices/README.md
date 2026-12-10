@@ -206,21 +206,10 @@ Haz *pin* de los datos de salida de `Validar texto` y `Generar escenarios`, y ej
 - **Documentos muy largos** pueden exceder el contexto del modelo; el workflow no los divide en partes.
 - **PDF escaneados** (solo imágenes) no tienen texto y fallan en `Validar texto`.
 - **Word `.doc`:** el formulario acepta `.doc`, pero `Enrutar por tipo` y `¿Fue un doc de Word…?` solo reconocen el tipo `.docx`. Un `.doc` termina en `Formato no soportado`. Convierte a `.docx` o agrega una regla para `application/msword`.
-- **Copia temporal de Word:** `tmp_…` se crea en `Procesados` y se borra después de validar el texto. Si el flujo falla antes de ese punto, la copia queda en Drive.
 - **Un solo costo:** `Generar escenarios` es el único paso que consume la API de OpenAI.
-- **Manejo de errores:** el workflow está pensado para trabajar con un workflow de errores aparte (`Errores - Matriz QA`) que avisa por correo al administrador. **No está incluido en este JSON** y la configuración del workflow de errores no viene en el archivo: hay que crearlo y asignarlo en *Settings → Error Workflow*.
 - **Acceso al formulario:** si n8n corre en local (Docker), el formulario solo abre en `localhost:5678`. Para compartirlo hay que exponer n8n con una URL pública y definir la variable `WEBHOOK_URL`.
 - **Privacidad:** el contenido completo del documento de requerimientos se envía a OpenAI. Revisa que esto sea compatible con las políticas de confidencialidad de tu organización.
 - **Mantener los nombres de nodo:** varios nodos consultan a otros por nombre (`$('Validar texto')`, `$('Copiar plantilla')`, `$('Preparar filas')`, etc.). Si renombras un nodo, actualiza esas referencias.
-
-## Publicar en un repositorio
-
-El JSON original exportado de n8n puede contener datos de tu cuenta. Antes de subirlo:
-
-- Reemplaza los IDs de carpetas, de la plantilla y de credenciales (como hace `generador-matrices.json`).
-- Quita los correos que aparezcan en los nombres de credenciales.
-- Elimina `meta.instanceId`, que identifica tu instancia.
-- Revisa los textos de ejemplo del prompt: si algún ID de requerimiento de ejemplo corresponde a un cliente o proyecto real, cámbialo por uno genérico.
 
 ## Documentación dentro del workflow
 
