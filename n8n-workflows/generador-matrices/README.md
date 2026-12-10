@@ -165,7 +165,7 @@ Encabezados de la hoja: Proyecto (`B2`), Versión (`E2`), Responsable (`G2`) y A
 
 ## Puesta en marcha
 
-El archivo `Generador_de_matriz_sanitizado.json` ya no trae identificadores de ninguna cuenta: en su lugar hay marcadores que debes reemplazar.
+El archivo `generador-matrices.json` ya no trae identificadores de ninguna cuenta: en su lugar hay marcadores que debes reemplazar.
 
 1. Importa el JSON en n8n (*Import from file*).
 2. Crea o asigna tus credenciales de Google Drive, Google Sheets, Gmail y OpenAI en los nodos correspondientes.
@@ -217,7 +217,7 @@ Haz *pin* de los datos de salida de `Validar texto` y `Generar escenarios`, y ej
 
 El JSON original exportado de n8n puede contener datos de tu cuenta. Antes de subirlo:
 
-- Reemplaza los IDs de carpetas, de la plantilla y de credenciales (como hace `Generador_de_matriz_sanitizado.json`).
+- Reemplaza los IDs de carpetas, de la plantilla y de credenciales (como hace `generador-matrices.json`).
 - Quita los correos que aparezcan en los nombres de credenciales.
 - Elimina `meta.instanceId`, que identifica tu instancia.
 - Revisa los textos de ejemplo del prompt: si algún ID de requerimiento de ejemplo corresponde a un cliente o proyecto real, cámbialo por uno genérico.
