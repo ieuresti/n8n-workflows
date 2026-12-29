@@ -1,0 +1,674 @@
+{
+  "name": "Sincronizar documentación",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "id": "b0d798db-f72c-44e5-bba0-2922b55cb454",
+      "name": "Cada 15 minutos",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        560,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "'ID_DE_TU_CARPETA' in parents and trashed = false and (mimeType = 'application/vnd.google-apps.document' or mimeType = 'application/pdf' or mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')"
+            },
+            {
+              "name": "fields",
+              "value": "files(id,name,mimeType,modifiedTime)"
+            },
+            {
+              "name": "pageSize",
+              "value": "1000"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e90dcfca-f71d-4327-ba03-0683d6fb7000",
+      "name": "Listar carpeta",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        752,
+        368
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "gDrhbx42VBMd1c1Q",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH actual AS (\n  SELECT * FROM jsonb_to_recordset($1::jsonb)\n    AS x(id text, name text, \"mimeType\" text, \"modifiedTime\" text)\n),\nborrados AS (\n  DELETE FROM public.documentos_soporte d\n  WHERE NOT EXISTS (SELECT 1 FROM actual a WHERE a.id = d.metadata->>'file_id')\n)\nSELECT a.* FROM actual a\nWHERE NOT EXISTS (\n  SELECT 1 FROM public.documentos_soporte d\n  WHERE d.metadata->>'file_id' = a.id\n    AND d.metadata->>'modifiedTime' = a.\"modifiedTime\"\n);",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify($json.files) ] }}"
+        }
+      },
+      "id": "3dee4976-9354-45da-9544-400b08bc9542",
+      "name": "Sincronizar",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        944,
+        368
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "TeFgykWJJiNCiz9U",
+          "name": "Postgres - NeonTech - triajedb"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "¿Hay cambios?",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f4b3c82a-2ff6-46fd-967f-d4f97aef0995",
+      "name": "¿Hay cambios?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1136,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "6e177e24-1a85-41a5-be6a-2de39905708e",
+      "name": "Uno por uno",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1472,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "¿Es Google Doc?",
+              "leftValue": "={{ $json.mimeType }}",
+              "rightValue": "application/vnd.google-apps.document",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5608dd64-111c-4a5e-b7e5-2bd0438f3e2a",
+      "name": "¿Es Google Doc?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1680,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://www.googleapis.com/drive/v3/files/{{ $json.id }}/export",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "mimeType",
+              "value": "text/plain"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "9682d23a-7b37-41d5-adcd-358e5a79675a",
+      "name": "Exportar Doc",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2064,
+        272
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "gDrhbx42VBMd1c1Q",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://www.googleapis.com/drive/v3/files/{{ $json.id }}/copy",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: 'tmp-conversion', mimeType: 'application/vnd.google-apps.document', parents: ['root'] }) }}",
+        "options": {}
+      },
+      "id": "e0bcc244-5b04-4d1d-81b9-5ad668b149bb",
+      "name": "Convertir a Google Docs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1888,
+        512
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "gDrhbx42VBMd1c1Q",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://www.googleapis.com/drive/v3/files/{{ $json.id }}/export",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "mimeType",
+              "value": "text/plain"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "d1eb9b88-1fca-4591-9755-859ed5b7bf3a",
+      "name": "Exportar copia",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2064,
+        512
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "gDrhbx42VBMd1c1Q",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "DELETE",
+        "url": "=https://www.googleapis.com/drive/v3/files/{{ $('Convertir a Google Docs').first().json.id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "options": {}
+      },
+      "id": "b9bd7ae3-5d98-420d-a28a-c4d95ee7a931",
+      "name": "Borrar copia temporal",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2240,
+        512
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "gDrhbx42VBMd1c1Q",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const archivo = $('Uno por uno').first().json;\nconst nodo = archivo.mimeType === 'application/vnd.google-apps.document' ? 'Exportar Doc' : 'Exportar copia';\nconst texto = String($(nodo).first().json.data ?? '').replace(/\\ufeff/g, '').replace(/\\r/g, '');\n\nconst MAX = 1200;\nconst partes = texto.split(/\\n\\s*\\n/).map(p => p.trim()).filter(Boolean)\n  .flatMap(p => p.match(/[\\s\\S]{1,1200}(?=\\s|$)|[\\s\\S]{1,1200}/g) ?? []);\n\nconst fragmentos = [];\nlet actual = '';\nfor (const p of partes) {\n  if (actual && actual.length + p.length + 2 > MAX) { fragmentos.push(actual); actual = ''; }\n  actual += (actual ? '\\n\\n' : '') + p.trim();\n}\nif (actual) fragmentos.push(actual);\n\nreturn [{ json: { fragmentos } }];"
+      },
+      "id": "a50a4678-9399-496a-92ad-cb50a48cf8d2",
+      "name": "Trocear",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2608,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "¿Tiene texto?",
+              "leftValue": "={{ $json.fragmentos.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c1cde873-43b0-44fa-8b39-f4ec81b24574",
+      "name": "¿Tiene texto?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2800,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/embeddings",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'text-embedding-3-small', input: $json.fragmentos }) }}",
+        "options": {}
+      },
+      "id": "d4593898-d04e-477f-a527-a627755197e7",
+      "name": "Embeddings",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3040,
+        272
+      ],
+      "retryOnFail": true,
+      "credentials": {
+        "openAiApi": {
+          "id": "Ch8DfWnNCdxJuf0J",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH borrar AS (\n  DELETE FROM public.documentos_soporte WHERE metadata->>'file_id' = $1\n)\nINSERT INTO public.documentos_soporte (text, metadata, embedding)\nSELECT f.texto,\n  jsonb_build_object('file_id', $1::text, 'titulo', $2::text, 'modifiedTime', $3::text),\n  (e.v->'embedding')::text::vector\nFROM jsonb_array_elements_text($4::jsonb) WITH ORDINALITY AS f(texto, i)\nJOIN jsonb_array_elements($5::jsonb) WITH ORDINALITY AS e(v, i) USING (i);",
+        "options": {
+          "queryReplacement": "={{ [ $('Uno por uno').first().json.id, $('Uno por uno').first().json.name, $('Uno por uno').first().json.modifiedTime, JSON.stringify($('Trocear').first().json.fragmentos), JSON.stringify($json.data) ] }}"
+        }
+      },
+      "id": "4227aff4-1a68-4e2f-a742-8ff230ad3158",
+      "name": "Reemplazar fragmentos",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        3296,
+        496
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "TeFgykWJJiNCiz9U",
+          "name": "Postgres - NeonTech - triajedb"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "DELETE FROM public.documentos_soporte WHERE metadata->>'file_id' = $1;",
+        "options": {
+          "queryReplacement": "={{ [ $('Uno por uno').first().json.id ] }}"
+        }
+      },
+      "id": "7d8db636-a696-4f25-807b-ffc532c5a680",
+      "name": "Quitar documento vacío",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        3040,
+        496
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "TeFgykWJJiNCiz9U",
+          "name": "Postgres - NeonTech - triajedb"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "# Sincronización de documentación\nMantiene en Neon la base de conocimiento que usa el triaje, a partir de una carpeta de Google Drive.\n\n**Formatos:** Google Docs, PDF y Word (.docx)\n\n**Configuración**\n- ID de la carpeta en **Listar carpeta** (parámetro `q`)\n- Credenciales: Google Drive, Postgres y OpenAI\n- Workflow de errores asignado\n\nNo incluye subcarpetas.",
+        "height": 620,
+        "width": 460,
+        "color": 7
+      },
+      "id": "5389904e-81d9-4d8b-86e7-89925f3ee93f",
+      "name": "General",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        16,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Detectar cambios\n- Se ejecuta cada **15 minutos** y lista la carpeta.\n- **Borra** de Neon lo que ya no está en la carpeta de base de conocimiento (eliminado, movido o en la papelera).\n- Solo continúa con archivos **nuevos o modificados**, comparando ID y fecha.\n- Si no hay cambios, termina aquí sin generar embeddings.",
+        "height": 720,
+        "width": 852,
+        "color": 4
+      },
+      "id": "5e0b79c6-bc6a-48a6-8813-278312c9b048",
+      "name": "Nota 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        512,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Obtener el texto, archivo por archivo\n- **Google Docs:** se exporta directamente como texto.\n- **PDF y Word:** se crea una copia temporal como Google Docs, se exporta y se borra la copia.\n- La copia se crea en la raíz de Mi unidad, fuera de la carpeta sincronizada.\n- El borrado de la copia es definitivo. El archivo original no se modifica.",
+        "height": 720,
+        "width": 1088,
+        "color": 5
+      },
+      "id": "4cf92b2c-964a-429a-86cf-5103762052b0",
+      "name": "Nota 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1408,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Indexar en Neon\n- Divide el texto en fragmentos de unos **1,200 caracteres**.\n- Genera los vectores con `text-embedding-3-small`.\n- Reemplaza los fragmentos anteriores del archivo en una sola operación.\n- Si el archivo quedó sin texto, quita sus fragmentos.\n- Después pasa al siguiente archivo.",
+        "height": 720,
+        "width": 940,
+        "color": 3
+      },
+      "id": "e616cffb-2aa1-4471-adbe-32658375636e",
+      "name": "Nota 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2544,
+        0
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Cada 15 minutos": {
+      "main": [
+        [
+          {
+            "node": "Listar carpeta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar carpeta": {
+      "main": [
+        [
+          {
+            "node": "Sincronizar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sincronizar": {
+      "main": [
+        [
+          {
+            "node": "¿Hay cambios?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay cambios?": {
+      "main": [
+        [
+          {
+            "node": "Uno por uno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Uno por uno": {
+      "main": [
+        [],
+        [
+          {
+            "node": "¿Es Google Doc?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es Google Doc?": {
+      "main": [
+        [
+          {
+            "node": "Exportar Doc",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Convertir a Google Docs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Exportar Doc": {
+      "main": [
+        [
+          {
+            "node": "Trocear",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convertir a Google Docs": {
+      "main": [
+        [
+          {
+            "node": "Exportar copia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Exportar copia": {
+      "main": [
+        [
+          {
+            "node": "Borrar copia temporal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Borrar copia temporal": {
+      "main": [
+        [
+          {
+            "node": "Trocear",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trocear": {
+      "main": [
+        [
+          {
+            "node": "¿Tiene texto?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Tiene texto?": {
+      "main": [
+        [
+          {
+            "node": "Embeddings",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Quitar documento vacío",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings": {
+      "main": [
+        [
+          {
+            "node": "Reemplazar fragmentos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reemplazar fragmentos": {
+      "main": [
+        [
+          {
+            "node": "Uno por uno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quitar documento vacío": {
+      "main": [
+        [
+          {
+            "node": "Uno por uno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "vn8uHtbnjDbskpez",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "5138abbd-c089-4dfd-938b-f02af4928acd",
+  "meta": {
+    "instanceId": "96e31a34808bbf32aa235f919aa7d9438c250adc41f806b0999201b5c10348a5"
+  },
+  "nodeGroups": [],
+  "id": "W2vWVl4xI4s0aDIK",
+  "tags": []
+}

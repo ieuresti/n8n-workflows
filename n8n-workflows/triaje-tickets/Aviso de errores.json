@@ -1,0 +1,85 @@
+{
+  "name": "Aviso de errores",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "d2c68319-7fcf-457b-ba46-5c61ac8de75b",
+      "name": "Al fallar un workflow",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        32,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "tu-correo@gmail.com",
+        "subject": "=Error en {{ $json.workflow.name }}",
+        "emailType": "text",
+        "message": "=Nodo: {{ $json.execution.lastNodeExecuted }}\nError: {{ $json.execution.error.message }}\nEjecución: {{ $json.execution.url }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "35666cea-12a8-48c8-807f-1a293c49d9e3",
+      "name": "Avisar por correo",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        272,
+        192
+      ],
+      "webhookId": "34c8ae2e-0eb4-4806-8536-6b6313df9b47",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "cRCsmFgt2pGGZRk4",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Aviso de errores\nEnvía un correo cuando falla un workflow que lo tiene asignado.\n\n**El correo incluye**\n- Workflow y nodo que fallaron\n- Mensaje de error\n- Enlace a la ejecución\n\n**Cómo se conecta**\nEn cada workflow a vigilar: **Settings → Error workflow → Aviso de errores**.\n\n**Ten en cuenta**\nSolo se activa en ejecuciones automáticas (publicadas), no en las pruebas manuales.",
+        "height": 560,
+        "width": 560,
+        "color": 3
+      },
+      "id": "56cfbc66-ac9d-4d1c-b18f-29f5bdc111ce",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -192
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Al fallar un workflow": {
+      "main": [
+        [
+          {
+            "node": "Avisar por correo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "715289e7-bc76-4132-ad7c-ef2f4401729c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "96e31a34808bbf32aa235f919aa7d9438c250adc41f806b0999201b5c10348a5"
+  },
+  "nodeGroups": [],
+  "id": "vn8uHtbnjDbskpez",
+  "tags": []
+}
